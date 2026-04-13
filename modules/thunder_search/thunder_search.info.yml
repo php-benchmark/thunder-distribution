@@ -1,0 +1,12 @@
+name: 'Thunder Search API'
+description: 'Integrates with the Search API module'
+type: module
+core_version_requirement: ^11
+package: Thunder Optional
+dependencies:
+  - better_exposed_filters:better_exposed_filters
+  - facets:facets
+  - facets:facets_exposed_filters
+  - search_api:search_api_db
+  - search_api_mark_outdated:search_api_mark_outdated
+  - views_bulk_operations:views_bulk_operations
