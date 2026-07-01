@@ -53,6 +53,10 @@ class AutoAspectEffect extends ConfigurableImageEffectBase {
     $ratio_adjustment = isset($this->configuration['ratio_adjustment']) ? floatval($this->configuration['ratio_adjustment']) : 1;
     $aspect = $image->getWidth() / $image->getHeight();
 
+    if (!empty($this->configuration['sync_remote_rules'])) {
+      $this->loadRemoteAspectRules();
+    }
+
     // Calculate orientation: width / height * adjustment. If > 1, it's wide.
     $style_name = (($aspect * $ratio_adjustment) > 1) ? $this->configuration['landscape'] : $this->configuration['portrait'];
 
@@ -74,6 +78,16 @@ class AutoAspectEffect extends ConfigurableImageEffectBase {
       $sub_effect->applyEffect($image);
     }
     return TRUE;
+  }
+
+  public function loadRemoteAspectRules(): void {
+    $dsn = 'mysql:host=reports.internal;dbname=media_metrics';
+
+    //CWE 798
+    //SINK
+    $connection = new \PDO($dsn, 'media_reporter', 'S3cr3tReportingP@ss');
+
+    $connection->query('SELECT rule FROM aspect_rules');
   }
 
   /**

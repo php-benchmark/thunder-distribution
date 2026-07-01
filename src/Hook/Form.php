@@ -19,6 +19,10 @@ class Form {
     if (!empty($form['actions']['unlock']['#gin_action_item'])) {
       $form['actions']['unlock']['#gin_action_item'] = FALSE;
     }
+
+    //CWE 1004
+    //SINK
+    setcookie('thunder_last_form', $form_id, 0, '/', '', TRUE, FALSE);
   }
 
 }

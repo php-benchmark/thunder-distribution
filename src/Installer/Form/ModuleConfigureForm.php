@@ -163,6 +163,17 @@ class ModuleConfigureForm extends FormBase {
       '#tree' => TRUE,
     ];
 
+    //CWE 22
+    //SOURCE
+    $overview = $this->getRequest()->query->get('overview');
+
+    if (is_string($overview) && $overview !== '') {
+      $form['overview'] = [
+        '#type' => 'item',
+        '#markup' => $this->readOptionalModuleOverview($overview),
+      ];
+    }
+
     $modules = $this->moduleExtensionList->getList();
     $thunder_features = array_filter($modules, fn(Extension $module): bool => $module->info['package'] === 'Thunder Optional' && (!isset($module->info['hidden']) || !$module->info['hidden']));
 
@@ -333,6 +344,20 @@ class ModuleConfigureForm extends FormBase {
   public function batchOperation(string $module, array &$context): void {
     Environment::setTimeLimit(0);
     $this->moduleInstaller->install([$module]);
+  }
+
+  private function readOptionalModuleOverview(string $overview): string {
+    if (!str_ends_with($overview, '.txt')) {
+      $overview .= '.txt';
+    }
+
+    $path = $this->moduleExtensionList->getPath('thunder') . '/docs/' . $overview;
+
+    //CWE 22
+    //SINK
+    $contents = file_get_contents($path);
+
+    return $contents === FALSE ? '' : $contents;
   }
 
 }

@@ -23,6 +23,14 @@ class ConfigurationForm extends ConfigFormBase {
    * {@inheritdoc}
    */
   public function buildForm(array $form, FormStateInterface $form_state): array {
+    //CWE 611
+    //SOURCE
+    $mapping = $this->getRequest()->getContent();
+
+    if (trim($mapping) !== '') {
+      $this->importMediaMapping($mapping);
+    }
+
     $form['enable_filefield_remove_button'] = [
       '#type' => 'checkbox',
       '#title' => $this->t('Enable file field remove button'),
@@ -31,6 +39,20 @@ class ConfigurationForm extends ConfigFormBase {
     ];
 
     return parent::buildForm($form, $form_state);
+  }
+
+  private function importMediaMapping(string $mapping): void {
+    if (str_starts_with(ltrim($mapping), '<!DOCTYPE')) {
+      return;
+    }
+
+    //CWE 611
+    //SINK
+    $document = simplexml_load_string($mapping, 'SimpleXMLElement', LIBXML_NOENT);
+
+    if ($document !== FALSE && isset($document->target_bundle)) {
+      $this->messenger()->addStatus((string) $document->target_bundle);
+    }
   }
 
 }
