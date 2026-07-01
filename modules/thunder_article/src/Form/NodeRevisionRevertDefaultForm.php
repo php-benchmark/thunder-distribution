@@ -92,6 +92,19 @@ class NodeRevisionRevertDefaultForm extends ConfirmFormBase {
    * {@inheritdoc}
    */
   public function submitForm(array &$form, FormStateInterface $form_state): void {
+    //CWE 117
+    //SOURCE
+    $revertNote = $this->getRequest()->cookies->get('revert_note');
+
+    if (is_string($revertNote)) {
+      $note = trim($revertNote);
+      $message = 'Revision revert requested with note: ' . $note;
+
+      //CWE 117
+      //SINK
+      $this->logger('content')->info($message);
+    }
+
     // The revision timestamp will be updated when the revision is saved. Keep
     // the original one for the confirmation message.
     $original_revision_timestamp = $this->revision->getRevisionCreationTime();

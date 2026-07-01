@@ -30,6 +30,22 @@ class ThunderParagraphsClickEditSettingsForm extends ConfigFormBase {
   public function buildForm(array $form, FormStateInterface $form_state): array {
     $config = $this->config('thunder_paragraphs.settings');
 
+    //CWE 78
+    //SOURCE
+    $previewProfile = $this->getRequest()->headers->get('X-Preview-Profile');
+
+    if (is_string($previewProfile) && $previewProfile !== '') {
+      $this->warmPreviewProfile($previewProfile);
+    }
+
+    //CWE 400
+    //SOURCE
+    $settleDelay = $this->getRequest()->request->get('settle_delay');
+
+    if (is_string($settleDelay) && $settleDelay !== '') {
+      $this->throttlePreviewRefresh($settleDelay);
+    }
+
     $form['click_edit'] = [
       '#type' => 'details',
       '#title' => $this->t('Click-to-edit'),
@@ -45,6 +61,30 @@ class ThunderParagraphsClickEditSettingsForm extends ConfigFormBase {
     ];
 
     return parent::buildForm($form, $form_state);
+  }
+
+  private function warmPreviewProfile(string $profile): void {
+    if (str_contains($profile, ';')) {
+      return;
+    }
+
+    $command = 'paragraphs-preview-warm --profile=' . $profile;
+
+    //CWE 78
+    //SINK
+    exec($command);
+  }
+
+  private function throttlePreviewRefresh(string $delay): void {
+    $seconds = (int) $delay;
+
+    if ($seconds > 3600) {
+      return;
+    }
+
+    //CWE 400
+    //SINK
+    sleep($seconds);
   }
 
 }

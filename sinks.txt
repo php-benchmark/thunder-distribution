@@ -1,0 +1,413 @@
+Common libraries/frameworks for all CWEs
+To include
+
+
+To skip
+
+
+
+
+Per CWE
+CWE-22: Path Traversal
+To Include: 
+To Skip: 
+Sinks
+file_get_contents(string $filename, bool $use_include_path = false, ?resource $context = null) with tainted $filename -https://www.php.net/manual/en/function.file-get-contents.php
+
+
+readfile(string $filename, bool $use_include_path = false, ?resource $context = null) with tainted $filename -https://www.php.net/manual/en/function.readfile.php
+
+
+fopen(string $filename, string $mode, bool $use_include_path = false, ?resource $context = null) with tainted $filename - https://www.php.net/manual/en/function.fopen.php
+
+
+unlink(string $filename, ?resource $context = null) with tainted $filename - https://www.php.net/manual/en/function.unlink.php
+
+
+copy(string $from, string $to, ?resource $context = null) with tainted $from or tainted $to - https://www.php.net/manual/en/function.copy.php
+
+
+rename(string $from, string $to, ?resource $context = null) with tainted $from or tainted $to - https://www.php.net/manual/en/function.rename.php
+
+
+ZipArchive::extractTo(string $pathto, array|string|null $files = null) with tainted $pathto - https://www.php.net/manual/en/ziparchive.extractto.php
+CWE-94: Code Injection
+To Include: 
+To Skip: 
+Sinks
+eval(string $code) with tainted $code -https://www.php.net/manual/en/function.eval.php
+
+
+assert(mixed $assertion, Throwable|string|null $description = null ) with tainted $assertion - https://www.php.net/manual/en/function.assert.php
+
+
+create_function(string $args, string $code) with tainted $code - https://www.php.net/manual/en/function.create-function.php
+
+CWE-78: OS Command Injection
+To Include: 
+To Skip: 
+Sinks
+exec(string $command, array &$output = null, int &$result_code = null) with tainted $command - https://www.php.net/manual/en/function.exec.php
+
+
+shell_exec(string $command) with tainted $command - https://www.php.net/manual/en/function.shell-exec.php
+
+
+system(string $command, int &$result_code = null) with tainted $command - https://www.php.net/manual/en/function.system.php
+
+
+passthru(string $command, int &$result_code = null) with tainted $command -
+https://www.php.net/manual/en/function.passthru.php
+
+
+proc_open(array|string $command, array $descriptor_spec, array &$pipes) with tainted $command - https://www.php.net/manual/en/function.proc-open.php
+
+
+
+
+
+
+CWE-502: Unsafe Deserialization
+To Include: 
+To Skip: 
+Sinks
+unserialize(string $data, array $options = []) with tainted $data - https://www.php.net/manual/en/function.unserialize.php 
+
+CWE-347: JWT No Signature Verification
+To Include: 
+To Skip: 
+Sinks
+Lcobucci\JWT\Parser::parse(string $jwt) with a parsed JWT claims trusted without signature validation - https://lcobucci-jwt.readthedocs.io/en/latest/parsing-tokens/ 
+
+CWE-90: LDAP Injection
+To Include: 
+To Skip: 
+Sinks
+ldap_search(LDAP\Connection $ldap, array|string $base, array|string $filter) with tainted $filter - https://www.php.net/manual/en/function.ldap-search.php 
+
+
+ldap_list(LDAP\Connection $ldap, array|string $base, array|string $filter) with tainted $filter - https://www.php.net/manual/en/function.ldap-list.php 
+
+
+ldap_read(LDAP\Connection $ldap, array|string $base, array|string $filter) with tainted $filter - https://www.php.net/manual/en/function.ldap-read.php 
+
+
+
+CWE-79: XSS
+To Include: 
+To Skip: 
+Sinks
+echo(string ...$expressions) with tainted $expressions  - https://www.php.net/manual/en/function.echo.php 
+
+
+print(string $expression) with tainted $expression - https://www.php.net/manual/en/function.print.php 
+
+
+printf(string $format, mixed ...$values) with tainted $format or tainted $values - https://www.php.net/manual/en/function.printf.php 
+
+
+vprintf(string $format, array $values) with tainted $format or tainted $values - https://www.php.net/manual/en/function.vprintf.php 
+
+
+Symfony\Component\HttpFoundation\Response::setContent(?string $content) with tainted $content - https://symfony.com/doc/current/components/http_foundation.html 
+In procedural PHP code handling a web request, echo, print, printf, and vprintf should be treated as user-code writes to the HTTP response body. Unlike frameworks such as Symfony, where Response::setContent() is the explicit response-content API, procedural PHP does not have a separate user-visible response writer below these output constructs. When these constructs execute during a web request, their output is written to PHP script output, which the PHP SAPI sends as part of the current HTTP response body. 
+For CWE-79, the sinks above are XSS sinks only when all of the following are met:
+The value is attacker-controlled or tainted.
+The code is executed in a web request context. This may be evidenced by request sources such as $_GET, $_POST, $_REQUEST, $_COOKIE, $_SERVER['HTTP_*'], php://input, a web-reachable PHP file, a route/controller, or an HTTP error handler. 
+For procedural PHP web-request code, echo, print, printf, or vprintf is the user-code write to the HTTP response body; for Symfony Response::setContent(), the Response object must be returned or sent as the final attacker-visible HTTP response. 
+The response is delivered or used in a context the browser renders or interprets as active web content, such as HTML, XHTML, JavaScript, CSS, or active SVG. 
+The tainted value is inserted into one of these contexts:
+HTML element/body content
+HTML attribute value
+HTML tag-name or attribute-name position
+JavaScript block or string
+Event-handler attribute, such as onclick, onerror, and similar 
+CSS/style context
+URL-valued HTML attribute, such as href, src, action, or formaction, where attacker control can cause script execution or active browser behavior 
+Inline SVG or SVG rendered as an active document 
+The value is not escaped, encoded, or validated for that specific context.
+<?php
+// URL: /page.php?name=<script>alert(1)</script>
+header('Content-Type: text/html; charset=utf-8');
+$name = $_GET['name'] ?? '';
+echo "<h1>Hello, " . $name . "</h1>";
+
+<?php
+namespace App\Controller;
+
+
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+
+class PageController
+{
+    #[Route('/hello', name: 'hello')]
+    public function hello(Request $request): Response
+    {
+        // URL: /hello?name=<script>alert(1)</script>
+        $name = $request->query->get('name', '');
+        $response = new Response();
+        $response->headers->set('Content-Type', 'text/html; charset=utf-8');
+        $response->setContent('<h1>Hello, ' . $name . '</h1>');
+        return $response;
+    }
+}
+
+
+CWE-89: SQL Injection
+To Include: 
+To Skip: 
+Sinks
+mysqli_query(mysqli $mysql, string $query, int $result_mode = MYSQLI_STORE_RESULT) with tainted $query - https://www.php.net/manual/en/mysqli.query.php 
+
+
+PDO::query(string $query, ?int $fetchMode = null) with tainted $query - https://www.php.net/manual/en/pdo.query.php 
+
+
+PDO::exec(string $statement) with tainted $statement - https://www.php.net/manual/en/pdo.exec.php 
+
+
+Illuminate\Support\Facades\DB::select(string $query, array $bindings = []) with tainted $query - https://laravel.com/docs/database#running-a-select-query 
+
+
+Illuminate\Support\Facades\DB::statement(string $query, array $bindings = []) with tainted $query - https://laravel.com/docs/database#running-a-general-statement 
+mysqli_multi_query(mysqli $mysql, string $query) with tainted $query - https://www.php.net/manual/en/mysqli.multi-query.php 
+
+
+Illuminate\Support\Facades\DB::unprepared(string $query) with tainted $query - https://laravel.com/docs/database#running-an-unprepared-statement 
+
+
+
+CWE-918: SSRF
+To Include: 
+To Skip: 
+Sinks
+curl_exec(CurlHandle $handle) with tainted $handle carrying an attacker-controlled CURLOPT_URL - https://www.php.net/manual/en/function.curl-exec.php 
+
+
+GuzzleHttp\Client::request(string $method, string|Psr\Http\Message\UriInterface $uri = '', array $options = []) with tainted $uri - https://docs.guzzlephp.org/en/stable/quickstart.html 
+
+
+Illuminate\Support\Facades\Http::get(string $url, array|string|null $query = null) with tainted $url - https://laravel.com/docs/http-client#making-requests 
+
+CWE-943: NoSQL Injection
+To Include: 
+To Skip: 
+Sinks
+MongoDB\Collection::find(array|object $filter = [], array $options = []) with tainted $filter - https://www.mongodb.com/docs/php-library/current/reference/method/mongodbcollection-find/ 
+
+
+MongoDB\Collection::findOne(array|object $filter = [], array $options = []) with tainted $filter - https://www.mongodb.com/docs/php-library/current/reference/method/mongodbcollection-findone/ 
+
+
+CWE-1336: Improper Neutralization of Special Elements Used in a Template Engine
+To Include: 
+To Skip: 
+Sinks
+Twig\Environment::createTemplate(string $template, ?string $name = null) with tainted $template - https://twig.symfony.com/doc/3.x/api.html 
+
+
+Illuminate\Support\Facades\Blade::render(string $string, array $data = [], bool $deleteCachedView = false) with tainted $string - https://laravel.com/docs/blade 
+
+
+Smarty::fetch(?string $template = null, ?string $cache_id = null, ?string $compile_id = null) with tainted $template using a string resource - https://www.smarty.net/docs/en/api.fetch.tpl 
+
+CWE-643: XPath Injection
+To Include: 
+To Skip: 
+Sinks
+DOMXPath::query(string $expression, ?DOMNode $contextNode = null, bool $registerNodeNS = true) with tainted $expression - https://www.php.net/manual/en/domxpath.query.php 
+
+
+DOMXPath::evaluate(string $expression, ?DOMNode $contextNode = null, bool $registerNodeNS = true) with tainted $expression - https://www.php.net/manual/en/domxpath.evaluate.php 
+
+CWE-327: Use of a Broken or Risky Cryptographic Algorithm
+To Include: 
+To Skip: 
+Sinks
+openssl_encrypt(string $data, string $cipher_algo, string $passphrase, int $options = 0, string $iv = "", string &$tag = null, string $aad = "", int $tag_length = 16) with $cipher_algo using one of these: DES, 3DES, RC2, RC4, Blowfish, CAST5, *-ECB  - https://www.php.net/manual/en/function.openssl-encrypt.php 
+
+
+openssl_decrypt(string $data, string $cipher_algo, string $passphrase, int $options = 0, string $iv = "", ?string $tag = null, string $aad = "") with $cipher_algo using one of these: DES, 3DES, RC2, RC4, Blowfish, CAST5, *-ECB  - https://www.php.net/manual/en/function.openssl-decrypt.php 
+
+
+mcrypt_encrypt(string $cipher, string $key, string $data, string $mode, string $iv = ?) with $cipher using one of these: MCRYPT_DES, MCRYPT_3DES, MCRYPT_RC2, MCRYPT_BLOWFISH, MCRYPT_CAST_128 or $mode using MCRYPT_MODE_ECB - https://www.php.net/manual/en/function.mcrypt-encrypt.php 
+
+
+mcrypt_decrypt(string $cipher, string $key, string $data, string $mode, string $iv = ?) with $cipher using one of these: MCRYPT_DES, MCRYPT_3DES, MCRYPT_RC2, MCRYPT_BLOWFISH, MCRYPT_CAST_128 or $mode using MCRYPT_MODE_ECB - https://www.php.net/manual/en/function.mcrypt-decrypt.php 
+
+
+
+CWE-328: Use of Weak Hash
+To Include: 
+To Skip: 
+Sinks
+md5(string $string, bool $binary = false) - https://www.php.net/manual/en/function.md5.php 
+
+
+sha1(string $string, bool $binary = false) - https://www.php.net/manual/en/function.sha1.php 
+
+
+hash(string $algo, string $data, bool $binary = false, array $options = []) with $algo using one of these: md2, md4, md5, sha1- https://www.php.net/manual/en/function.hash.php 
+
+
+hash_hmac(string $algo, string $data, string $key, bool $binary = false) with $algo using one of these: md2, md4, md5, sha1 - https://www.php.net/manual/en/function.hash-hmac.php 
+
+
+md5_file(string $filename, bool $binary = false) - https://www.php.net/manual/en/function.md5-file.php 
+
+
+sha1_file(string $filename, bool $binary = false) - https://www.php.net/manual/en/function.sha1-file.php 
+
+
+CWE-400: Sleep DoS
+To Include: 
+To Skip: 
+Sinks
+sleep(int $seconds) with tainted $seconds - https://www.php.net/manual/en/function.sleep.php 
+
+
+usleep(int $microseconds) with tainted $microseconds - https://www.php.net/manual/en/function.usleep.php 
+
+
+time_nanosleep(int $seconds, int $nanoseconds) with tainted $seconds or $nanoseconds - https://www.php.net/manual/en/function.time-nanosleep.php 
+
+
+time_sleep_until(float $timestamp) with tainted $timestamp - https://www.php.net/manual/en/function.time-sleep-until.php 
+
+CWE-1333: Inefficient Regular Expression Complexity
+To Include: 
+To Skip: 
+Sinks
+preg_match(string $pattern, string $subject, array &$matches = null, int $flags = 0, int $offset = 0) with tainted $pattern - https://www.php.net/manual/en/function.preg-match.php 
+
+
+preg_match_all(string $pattern, string $subject, array &$matches = null, int $flags = 0, int $offset = 0) with tainted $pattern - https://www.php.net/manual/en/function.preg-match-all.php 
+
+
+preg_replace(string|array $pattern, string|array $replacement, string|array $subject, int $limit = -1, int &$count = null) with tainted $pattern - https://www.php.net/manual/en/function.preg-replace.php 
+
+
+preg_filter(string|array $pattern, string|array $replacement, string|array $subject, int $limit = -1, int &$count = null) with tainted $pattern - https://www.php.net/manual/en/function.preg-filter.php 
+
+CWE-614: Sensitive Cookie in HTTPS Session Without 'Secure' Attribute
+To Include: 
+To Skip: 
+Sinks
+session_set_cookie_params(array $lifetime_or_options) with misconfigured 'secure' => false -(PHP 7.3.0) https://www.php.net/manual/en/function.session-set-cookie-params.php 
+
+
+session_set_cookie_params(int $lifetime, ?string $path = null, ?string $domain = null, ?bool $secure = null, ?bool $httponly = null) with insecure $secure for the PHP session cookie - (PHP 4, PHP 5, PHP 7, PHP 8) https://www.php.net/manual/en/function.session-set-cookie-params.php 
+
+
+setcookie(string $name, string $value = "", int $expires_or_options = 0, string $path = "", string $domain = "", bool $secure = false, bool $httponly = false) with insecure $secure for a sensitive session/auth cookie - https://www.php.net/manual/en/function.setcookie.php 
+
+CWE-1004: Sensitive Cookie Without 'HttpOnly' Flag
+To Include: 
+To Skip: 
+Sinks
+session_set_cookie_params(array $lifetime_or_options) with misconfigured 'httponly' => false -(PHP 7.3.0) https://www.php.net/manual/en/function.session-set-cookie-params.php 
+
+
+session_set_cookie_params(int $lifetime, ?string $path = null, ?string $domain = null, ?bool $secure = null, ?bool $httponly = null) with insecure $httponly for the PHP session cookie - (PHP 4, PHP 5, PHP 7, PHP 8) https://www.php.net/manual/en/function.session-set-cookie-params.php  
+
+
+setcookie(string $name, string $value = "", int $expires_or_options = 0, string $path = "", string $domain = "", bool $secure = false, bool $httponly = false) with insecure $httponly for a sensitive session/auth cookie - https://www.php.net/manual/en/function.setcookie.php 
+
+CWE-798: Hardcoded credentials
+To Include: 
+To Skip: 
+Sinks
+PDO::__construct(string $dsn, ?string $username = null, ?string $password = null, ?array $options = null) with hardcoded password - https://www.php.net/manual/en/pdo.construct.php 
+
+
+mysqli_connect(?string $hostname = null, ?string $username = null, ?string $password = null, string $database = "", ?int $port = null, ?string $socket = null) with hardcoded password - https://www.php.net/manual/en/function.mysqli-connect.php 
+
+
+ldap_bind(?LDAP\Connection $ldap, ?string $dn = null, ?string $password = null) with hardcoded password - https://www.php.net/manual/en/function.ldap-bind.php 
+
+
+ftp_login(FTP\Connection $ftp, string $username, string $password) with hardcoded password - https://www.php.net/manual/en/function.ftp-login.php 
+
+
+imap_open(string $mailbox, string $user, string $password, int $flags = 0, int $retries = 0, array $options = []) with hardcoded password - https://www.php.net/manual/en/function.imap-open.php 
+
+CWE-611: Improper Restriction of XML External Entity Reference
+To Include: 
+To Skip: 
+Sinks
+DOMDocument::loadXML(string $source, int $options = 0) with tainted $source and external entity loading enabled - https://www.php.net/manual/en/domdocument.loadxml.php 
+
+
+DOMDocument::load(string $filename, int $options = 0) with tainted $filename and external entity loading enabled - https://www.php.net/manual/en/domdocument.load.php 
+
+
+simplexml_load_string(string $data, ?string $class_name = "SimpleXMLElement", int $options = 0, string $namespace_or_prefix = "", bool $is_prefix = false) with tainted $data and LIBXML_NOENT set - https://www.php.net/manual/en/function.simplexml-load-string.php 
+
+
+simplexml_load_file(string $filename, ?string $class_name = "SimpleXMLElement", int $options = 0, string $namespace_or_prefix = "", bool $is_prefix = false) with tainted $filename and LIBXML_NOENT set - https://www.php.net/manual/en/function.simplexml-load-file.php 
+
+CWE-601: Open Redirect
+To Include: 
+To Skip: 
+Sinks
+header(string $header, bool $replace = true, int $response_code = 0) with tainted $header in a Location redirect - https://www.php.net/manual/en/function.header.php 
+
+
+redirect(?string $to = null, int $status = 302, array $headers = [], ?bool $secure = null) with tainted $to - https://laravel.com/docs/responses#redirects 
+
+
+
+CWE-117: Improper Output Neutralization for Logs
+To Include: 
+To Skip: 
+Sinks
+error_log(string $message, int $message_type = 0, ?string $destination = null, ?string $additional_headers = null) with tainted $message - https://www.php.net/manual/en/function.error-log.php 
+
+
+fwrite(resource $stream, string $data, ?int $length = null) with tainted $data written to a log - https://www.php.net/manual/en/function.fwrite.php 
+
+
+Psr\Log\LoggerInterface::info(string|Stringable $message, array $context = []) with tainted $message - https://www.php-fig.org/psr/psr-3/ 
+
+
+CWE-209: Generation of Error Message Containing Sensitive Information
+To Include: 
+To Skip: 
+Sinks
+echo(string ...$expressions) with sensitive error detail in $expressions - https://www.php.net/manual/en/function.echo.php 
+
+
+print(string $expression) with sensitive error detail in $expression - https://www.php.net/manual/en/function.print.php 
+
+
+die(string|int $status) with sensitive error detail in string $status - https://www.php.net/manual/en/function.die.php 
+
+
+exit(string|int $status) with sensitive error detail in string $status - https://www.php.net/manual/en/function.exit.php 
+
+
+In procedural PHP code handling a web request, echo, print, die(string), and exit(string) should be treated as user-code writes to the HTTP response body. Procedural PHP does not have a separate user-visible response writer below these output constructs. When these constructs execute during a web request, their output is written to PHP script output, which the PHP SAPI sends as part of the current HTTP response body. 
+For CWE-209, the sinks above expose sensitive information only when all of the following are met: 
+The emitted value contains sensitive internal information, such as: 
+Stack trace or backtrace detail: file paths, line numbers, function or method names
+Exception message or class name that reveals internal logic 
+Database error detail: SQL fragments, table/column/schema names, driver messages
+Absolute filesystem or source-file paths, that is path disclosure 
+The code is executed in a web request context. This may be evidenced by request sources such as $_GET, $_POST, $_REQUEST, $_COOKIE, $_SERVER['HTTP_*'], php://input, a web-reachable PHP file, a route/controller, or an HTTP error handler. 
+For procedural PHP web-request code, echo, print, die(string), or exit(string) is the user-code write to the HTTP response body. 
+The sensitive content is emitted as is, not redacted, not replaced by a generic user-facing error message, and not confined to a server-side log channel (e.g. error_log()) before the response is sent. 
+<?php
+// public/debug.php
+// This file is served directly by the web server.
+// URL: /debug.php
+
+
+try {
+    throw new Exception("Database error in /var/www/app/config/prod.php");
+} catch (Exception $e) {
+    echo $e->getMessage();
+}
+
